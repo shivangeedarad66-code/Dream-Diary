@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Secret Dream Diary</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive;
+      background: linear-gradient(to right, #ffdde1, #ee9ca7);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      transition: 0.5s;
+    }
+
+    .container {
+      background: white;
+      padding: 25px;
+      border-radius: 20px;
+      width: 370px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      text-align: center;
+      transition: 0.5s;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    textarea, input {
+      width: 90%;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #ff8fab;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 15px;
+      cursor: pointer;
+      color: white;
+      font-weight: bold;
+      margin: 5px;
+    }
+
+    .hidden { display: none; }
+
+    .dream-entry {
+      background: #ffe5ec;
+      margin: 10px 0;
+      padding: 12px;
+      border-radius: 10px;
+      text-align: left;
+      font-size: 14px;
+      position: relative;
+    }
+
+    .date {
+      font-size: 11px;
+      color: gray;
+      margin-bottom: 5px;
+    }
+
+    .delete-btn {
+      background: crimson;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 8px;
+      color: white;
+      font-size: 11px;
+      cursor: pointer;
+      position: absolute;
+      top: 5px;
+      right: 5px;
+    }
+
+    .lucid-yes {
+      color: green;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+
+    .lucid-no {
+      color: darkred;
+      font-weight: bold;
+      margin-top: 5px;
+    }
+
+    /* NIGHTMARE MODE */
+
+    .nightmare {
+      background: black !important;
+    }
+
+    .nightmare .container {
+      background: #111;
+      color: red;
+      box-shadow: 0 0 25px crimson;
+    }
+
+    .nightmare textarea,
+    .nightmare input {
+      background: #1a0000;
+      color: red;
+      border: 1px solid crimson;
+    }
+
+    .nightmare .dream-entry {
+      background: #1a0000;
+      color: #ff4d4d;
+    }
+
+    .nightmare .date {
+      color: #ff8080;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="lockScreen">
+  <h2>🔐 Enter Password</h2>
+  <input type="password" id="passwordInput">
+  <br>
+  <button onclick="unlockDiary()">Unlock</button>
+  <p id="error" style="color:red;"></p>
+</div>
+
+<div class="container hidden" id="diary">
+  <h2>🌙 My Dream Diary</h2>
+  <textarea id="dreamText" rows="4" placeholder="Write your dream..."></textarea>
+  <br>
+  <button onclick="askLucid()">Did you lucid dream?</button>
+  <button onclick="saveDream()">Save Dream</button>
+  <button onclick="activateNightmare()">Nightmare Mode</button>
+  <div id="dreamList"></div>
+</div>
+
+<script>
+  const correctPassword = "dream123";
+  let nightmareActive = false;
+  let lucidStatus = null;
+
+  function unlockDiary() {
+    const input = document.getElementById("passwordInput").value;
+
+    if (input === correctPassword) {
+      document.getElementById("lockScreen").classList.add("hidden");
+      document.getElementById("diary").classList.remove("hidden");
+      loadDreams();
+    } else {
+      document.getElementById("error").innerText = "Wrong password.";
+    }
+  }
+
+  function askLucid() {
+    const result = confirm("Were you aware you were dreaming?");
+    lucidStatus = result ? "YES" : "NO";
+  }
+
+  function saveDream() {
+    const dreamText = document.getElementById("dreamText").value;
+    if (dreamText.trim() === "") return;
+
+    let dreams = JSON.parse(localStorage.getItem("dreams")) || [];
+
+    const now = new Date();
+    const dateString = now.toLocaleString();
+
+    dreams.unshift({
+      text: dreamText,
+      lucid: lucidStatus,
+      date: dateString
+    });
+
+    localStorage.setItem("dreams", JSON.stringify(dreams));
+
+    document.getElementById("dreamText").value = "";
+    lucidStatus = null;
+    loadDreams();
+  }
+
+  function loadDreams() {
+    const dreamList = document.getElementById("dreamList");
+    dreamList.innerHTML = "";
+
+    let dreams = JSON.parse(localStorage.getItem("dreams")) || [];
+
+    dreams.forEach((dream, index) => {
+      const div = document.createElement("div");
+      div.className = "dream-entry";
+
+      div.innerHTML = `
+        <div class="date">${dream.date}</div>
+        ${dream.text}
+      `;
+
+      if (dream.lucid === "YES") {
+        div.innerHTML += "<div class='lucid-yes'>✨ Lucid Dream</div>";
+      } else if (dream.lucid === "NO") {
+        div.innerHTML += "<div class='lucid-no'>🌫 Not Lucid</div>";
+      }
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.innerText = "X";
+      deleteBtn.className = "delete-btn";
+      deleteBtn.onclick = function() {
+        deleteDream(index);
+      };
+
+      div.appendChild(deleteBtn);
+      dreamList.appendChild(div);
+    });
+  }
+
+  function deleteDream(index) {
+    let dreams = JSON.parse(localStorage.getItem("dreams")) || [];
+    dreams.splice(index, 1);
+    localStorage.setItem("dreams", JSON.stringify(dreams));
+    loadDreams();
+  }
+
+  function activateNightmare() {
+    nightmareActive = !nightmareActive;
+    document.body.classList.toggle("nightmare");
+  }
+</script>
+
+</body>
+</html>
